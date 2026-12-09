@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "715816239616",
+    "project_id": "salon-booking-app-338ce",
+    "storage_bucket": "salon-booking-app-338ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:715816239616:android:2fed7c40476d58b0b48ee5",
+        "android_client_info": {
+          "package_name": "com.example.salon_booking_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAU_8fEhvYFxRS6XFPMJ2yzJcRY_cyLA7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
