@@ -5,22 +5,21 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 
-// Firebase Configuration
 import 'firebase_options.dart';
 
 // Services
 import 'services/auth_service.dart';
+import 'services/service_service.dart';
 import 'services/booking_service.dart';
 
 // ViewModels
 import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/service_viewmodel.dart';
 import 'viewmodels/booking_viewmodel.dart';
 
-// Auth Screens
+// Views
 import 'views/auth/login_view.dart';
 import 'views/auth/signup_view.dart';
-
-// Dashboards
 import 'views/customer/customer_dashboard.dart';
 import 'views/owner/owner_dashboard.dart';
 
@@ -37,6 +36,10 @@ Future<void> main() async {
 class LumoraApp extends StatelessWidget {
   const LumoraApp({super.key});
 
+  static const Color black = Color(0xFF080808);
+  static const Color darkGrey = Color(0xFF171717);
+  static const Color yellow = Color(0xFFFFD700);
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -44,87 +47,96 @@ class LumoraApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthViewModel(AuthService()),
         ),
-
+        ChangeNotifierProvider(
+          create: (_) => ServiceViewModel(ServiceService()),
+        ),
         ChangeNotifierProvider(
           create: (_) => BookingViewModel(BookingService()),
         ),
       ],
       child: MaterialApp(
-        title: 'LUMORA Salon Booking',
         debugShowCheckedModeBanner: false,
-
+        title: 'LUMORA Salon',
         theme: ThemeData(
           brightness: Brightness.dark,
-          scaffoldBackgroundColor: const Color(0xFF080808),
-          primaryColor: const Color(0xFFFFD700),
-
+          scaffoldBackgroundColor: black,
+          primaryColor: yellow,
           colorScheme: const ColorScheme.dark(
-            primary: Color(0xFFFFD700),
-            secondary: Color(0xFFFFD700),
-            surface: Color(0xFF171717),
+            primary: yellow,
+            secondary: yellow,
+            surface: darkGrey,
+            onPrimary: black,
+            onSurface: Colors.white,
           ),
-
           appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF080808),
-            foregroundColor: Color(0xFFFFD700),
+            backgroundColor: black,
+            foregroundColor: yellow,
             elevation: 0,
             centerTitle: true,
           ),
-
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: yellow,
+              foregroundColor: black,
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+          ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: const Color(0xFF171717),
+            fillColor: darkGrey,
+            hintStyle: const TextStyle(color: Colors.grey),
+            labelStyle: const TextStyle(color: yellow),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(
-                color: Colors.grey,
-              ),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFFFD700),
-                width: 2,
+                color: yellow,
+                width: 1.5,
               ),
             ),
           ),
-
-          elevatedButtonTheme: ElevatedButtonThemeData(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFFD700),
-              foregroundColor: Colors.black,
-              padding: const EdgeInsets.symmetric(
-                vertical: 15,
-                horizontal: 20,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+          cardTheme: CardThemeData(
+            color: darkGrey,
+            elevation: 3,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
-
           textTheme: const TextTheme(
-            bodyMedium: TextStyle(
+            headlineLarge: TextStyle(
+              color: yellow,
+              fontWeight: FontWeight.bold,
+            ),
+            titleLarge: TextStyle(
               color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+            bodyMedium: TextStyle(
+              color: Colors.white70,
             ),
           ),
         ),
-
+        initialRoute: '/',
         routes: {
           '/login': (context) => const LoginView(),
           '/signup': (context) => const SignupView(),
         },
-
         home: const AuthGate(),
       ),
     );
   }
 }
 
-// Authentication and Role-Based Navigation
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -132,32 +144,28 @@ class AuthGate extends StatelessWidget {
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
-
       builder: (context, authSnapshot) {
-        if (authSnapshot.connectionState ==
-            ConnectionState.waiting) {
+        if (authSnapshot.connectionState == ConnectionState.waiting) {
           return const LoadingScreen();
         }
 
         if (authSnapshot.hasError) {
-          return const ErrorScreen(
-            message: 'Authentication error occurred.',
+          return ErrorScreen(
+            message: authSnapshot.error.toString(),
           );
         }
 
-        final user = authSnapshot.data;
+        final User? user = authSnapshot.data;
 
         if (user == null) {
           return const LoginView();
         }
 
-        return FutureBuilder<
-            DocumentSnapshot<Map<String, dynamic>>>(
+        return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           future: FirebaseFirestore.instance
               .collection('users')
               .doc(user.uid)
               .get(),
-
           builder: (context, userSnapshot) {
             if (userSnapshot.connectionState ==
                 ConnectionState.waiting) {
@@ -165,8 +173,8 @@ class AuthGate extends StatelessWidget {
             }
 
             if (userSnapshot.hasError) {
-              return const ErrorScreen(
-                message: 'Unable to load user profile.',
+              return ErrorScreen(
+                message: userSnapshot.error.toString(),
               );
             }
 
@@ -177,10 +185,15 @@ class AuthGate extends StatelessWidget {
               );
             }
 
-            final userData =
-                userSnapshot.data!.data()!;
+            final data = userSnapshot.data!.data();
 
-            final role = userData['role'];
+            if (data == null) {
+              return const ErrorScreen(
+                message: 'User profile data is empty.',
+              );
+            }
+
+            final role = data['role'];
 
             if (role == 'owner') {
               return const OwnerDashboard();
@@ -191,7 +204,7 @@ class AuthGate extends StatelessWidget {
             }
 
             return const ErrorScreen(
-              message: 'Invalid account role.',
+              message: 'Invalid user role.',
             );
           },
         );
@@ -200,13 +213,13 @@ class AuthGate extends StatelessWidget {
   }
 }
 
-// Loading Screen
 class LoadingScreen extends StatelessWidget {
   const LoadingScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
+      backgroundColor: Color(0xFF080808),
       body: Center(
         child: CircularProgressIndicator(
           color: Color(0xFFFFD700),
@@ -216,7 +229,6 @@ class LoadingScreen extends StatelessWidget {
   }
 }
 
-// Error Screen
 class ErrorScreen extends StatelessWidget {
   final String message;
 
@@ -228,6 +240,7 @@ class ErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF080808),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -239,24 +252,33 @@ class ErrorScreen extends StatelessWidget {
                 color: Color(0xFFFFD700),
                 size: 55,
               ),
-
               const SizedBox(height: 16),
-
+              const Text(
+                'Something went wrong',
+                style: TextStyle(
+                  color: Color(0xFFFFD700),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 message,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  color: Colors.white70,
                 ),
               ),
-
               const SizedBox(height: 20),
-
               ElevatedButton(
-                onPressed: () async {
-                  await FirebaseAuth.instance.signOut();
+                onPressed: () {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/login',
+                    (route) => false,
+                  );
                 },
-                child: const Text('BACK TO LOGIN'),
+                child: const Text('Back to Login'),
               ),
             ],
           ),
