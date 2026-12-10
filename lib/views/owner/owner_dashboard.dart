@@ -1,193 +1,263 @@
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../viewmodels/auth_viewmodel.dart';
 import 'manage_services_view.dart';
 import 'appointments_view.dart';
+import 'working_hours_view.dart';
 
 class OwnerDashboard extends StatelessWidget {
   const OwnerDashboard({super.key});
 
+  static const Color black = Color(0xFF080808);
   static const Color yellow = Color(0xFFFFD700);
-  static const Color darkGrey = Color(0xFF171717);
+  static const Color darkCard = Color(0xFF171717);
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthViewModel>().profile;
+    final user = FirebaseAuth.instance.currentUser;
+    final ownerId = user?.uid ?? '';
 
     return Scaffold(
+      backgroundColor: black,
+
       appBar: AppBar(
+        backgroundColor: black,
+        foregroundColor: yellow,
         title: const Text(
-          'LUMORA • Owner',
+          'LUMORA OWNER',
           style: TextStyle(
-            color: yellow,
             fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
           ),
         ),
+        centerTitle: true,
         actions: [
           IconButton(
             tooltip: 'Logout',
-            onPressed: () {
-              context.read<AuthViewModel>().logout();
-            },
             icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+
+              if (!context.mounted) return;
+
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                '/login',
+                (route) => false,
+              );
+            },
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text(
-            'OWNER DASHBOARD',
-            style: TextStyle(
-              color: yellow,
-              fontSize: 13,
-              letterSpacing: 2,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Welcome, ${user?.name ?? 'Owner'}',
-            style: const TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Manage your salon from one place.',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 28),
 
-          _dashboardCard(
-            icon: Icons.design_services,
-            title: 'Manage Services',
-            subtitle: 'Add, edit and delete salon services',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ManageServicesView(),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Welcome Section
+              const Text(
+                'Welcome, Owner!',
+                style: TextStyle(
+                  color: yellow,
+                  fontSize: 27,
+                  fontWeight: FontWeight.bold,
                 ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 15),
-
-          _dashboardCard(
-            icon: Icons.access_time,
-            title: 'Working Hours',
-            subtitle: 'Manage salon opening and closing times',
-            comingSoon: true,
-          ),
-
-          const SizedBox(height: 15),
-
-          _dashboardCard(
-            icon: Icons.event_note,
-            title: 'Appointments',
-            subtitle: 'View and manage customer bookings',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const AppointmentsView(),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 28),
-
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: darkGrey,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: yellow.withValues(alpha: 0.3),
               ),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.lightbulb_outline,
-                      color: yellow,
+
+              const SizedBox(height: 8),
+
+              Text(
+                user?.email ?? 'Salon Owner',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                ),
+              ),
+
+              const SizedBox(height: 30),
+
+              const Text(
+                'Salon Management',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              // Manage Services
+              _dashboardCard(
+                context: context,
+                icon: Icons.spa,
+                title: 'Manage Services',
+                subtitle: 'Add, edit and delete salon services',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ManageServicesView(),
                     ),
-                    SizedBox(width: 10),
-                    Text(
-                      'Getting Started',
-                      style: TextStyle(
-                        color: yellow,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
+                  );
+                },
+              ),
+
+              const SizedBox(height: 15),
+
+              // Appointments
+              _dashboardCard(
+                context: context,
+                icon: Icons.calendar_month,
+                title: 'Appointments',
+                subtitle: 'View and manage customer bookings',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AppointmentsView(),
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 15),
+
+              // Working Hours
+              _dashboardCard(
+                context: context,
+                icon: Icons.access_time,
+                title: 'Working Hours',
+                subtitle: 'Set salon opening and closing times',
+                onTap: () {
+                  if (ownerId.isEmpty) return;
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => WorkingHoursView(
+                        ownerId: ownerId,
                       ),
                     ),
-                  ],
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'Manage your salon services and customer '
-                  'appointments from this dashboard.',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    height: 1.5,
+                  );
+                },
+              ),
+
+              const SizedBox(height: 30),
+
+              // Logout Button
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await FirebaseAuth.instance.signOut();
+
+                    if (!context.mounted) return;
+
+                    Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      '/login',
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Logout'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: yellow,
+                    side: const BorderSide(
+                      color: yellow,
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _dashboardCard({
+  // Dashboard Card Widget
+  static Widget _dashboardCard({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
-    VoidCallback? onTap,
-    bool comingSoon = false,
+    required VoidCallback onTap,
   }) {
     return Card(
-      color: darkGrey,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 12,
+      color: darkCard,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: yellow.withValues(alpha: 0.25),
         ),
-        leading: Icon(
-          icon,
-          color: yellow,
-          size: 32,
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+
+          child: Row(
+            children: [
+              Container(
+                height: 55,
+                width: 55,
+                decoration: BoxDecoration(
+                  color: yellow,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  icon,
+                  color: black,
+                  size: 28,
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Icon(
+                Icons.arrow_forward_ios,
+                color: yellow,
+                size: 17,
+              ),
+            ],
           ),
         ),
-        subtitle: Text(
-          comingSoon ? '$subtitle • Coming soon' : subtitle,
-          style: const TextStyle(color: Colors.white70),
-        ),
-        trailing: Icon(
-          comingSoon ? Icons.lock_outline : Icons.chevron_right,
-          color: comingSoon ? Colors.grey : yellow,
-        ),
-        onTap: comingSoon ? null : onTap,
       ),
     );
   }

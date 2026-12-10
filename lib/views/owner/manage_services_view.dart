@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/service_model.dart';
 import '../../services/service_service.dart';
 import '../../viewmodels/auth_viewmodel.dart';
@@ -7,58 +9,402 @@ import '../../viewmodels/service_viewmodel.dart';
 
 class ManageServicesView extends StatelessWidget {
   const ManageServicesView({super.key});
-  @override Widget build(BuildContext context) {
+
+  @override
+  Widget build(BuildContext context) {
     final uid = context.read<AuthViewModel>().currentUser!.uid;
-    return ChangeNotifierProvider(create: (_) => ServiceViewModel(ServiceService())..watchOwner(uid), child: const _ManageBody());
+
+    return ChangeNotifierProvider(
+      create: (_) => ServiceViewModel(ServiceService())..watchOwner(uid),
+      child: const _ManageBody(),
+    );
   }
 }
+
 class _ManageBody extends StatelessWidget {
   const _ManageBody();
 
-  Future<void> _showForm(BuildContext context, {ServiceModel? item}) async {
-    final name = TextEditingController(text: item?.name ?? '');
-    final desc = TextEditingController(text: item?.description ?? '');
-    final price = TextEditingController(text: item?.price.toString() ?? '');
-    final duration = TextEditingController(text: item?.duration.toString() ?? '30');
-    final form = GlobalKey<FormState>();
-    final save = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-      title: Text(item == null ? 'Add Service' : 'Edit Service'),
-      content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Service name'), validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null),
-        TextFormField(controller: desc, decoration: const InputDecoration(labelText: 'Description')),
-        TextFormField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (PKR)'), validator: (v) => double.tryParse(v ?? '') == null || double.parse(v!) < 0 ? 'Enter valid price' : null),
-        TextFormField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Duration (minutes)'), validator: (v) => int.tryParse(v ?? '') == null || int.parse(v!) <= 0 ? 'Enter valid duration' : null),
-      ]))),
-      actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')), ElevatedButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(c, true); }, child: const Text('Save'))],
-    ));
-    if (save == true && context.mounted) {
-      final vm = context.read<ServiceViewModel>();
+  // Add and Edit Service Form
+  Future<void> _showForm(
+    BuildContext context, {
+    ServiceModel? item,
+  }) async {
+    final nameController = TextEditingController(
+      text: item?.name ?? '',
+    );
+
+    final descController = TextEditingController(
+      text: item?.description ?? '',
+    );
+
+    final priceController = TextEditingController(
+      text: item?.price.toString() ?? '',
+    );
+
+    final durationController = TextEditingController(
+      text: item?.duration.toString() ?? '30',
+    );
+
+    final formKey = GlobalKey<FormState>();
+
+    try {
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: Text(
+              item == null ? 'Add Service' : 'Edit Service',
+            ),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Service Name',
+                        prefixIcon: Icon(Icons.spa),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Service name is required';
+                        }
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    TextFormField(
+                      controller: descController,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                        prefixIcon: Icon(Icons.description),
+                      ),
+                      maxLines: 2,
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    TextFormField(
+                      controller: priceController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        labelText: 'Price (PKR)',
+                        prefixIcon: Icon(Icons.currency_rupee),
+                      ),
+                      validator: (value) {
+                        final price = double.tryParse(value ?? '');
+
+                        if (price == null || price < 0) {
+                          return 'Enter a valid price';
+                        }
+
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    TextFormField(
+                      controller: durationController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Duration (Minutes)',
+                        prefixIcon: Icon(Icons.access_time),
+                      ),
+                      validator: (value) {
+                        final duration = int.tryParse(value ?? '');
+
+                        if (duration == null || duration <= 0) {
+                          return 'Enter a valid duration';
+                        }
+
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext, false);
+                },
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.pop(dialogContext, true);
+                  }
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (save != true || !context.mounted) return;
+
+      // Get ViewModel and Messenger before async operation.
+      final serviceVM = context.read<ServiceViewModel>();
       final uid = context.read<AuthViewModel>().currentUser!.uid;
-      final ok = item == null
-        ? await vm.add(name.text, desc.text, double.parse(price.text), int.parse(duration.text), uid)
-        : await vm.update(ServiceModel(id: item.id, name: name.text, description: desc.text, price: double.parse(price.text), duration: int.parse(duration.text), ownerId: item.ownerId));
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Service saved' : vm.error ?? 'Save failed')));
+      final messenger = ScaffoldMessenger.of(context);
+
+      bool success;
+
+      if (item == null) {
+        // Add new service
+        success = await serviceVM.add(
+          nameController.text.trim(),
+          descController.text.trim(),
+          double.parse(priceController.text),
+          int.parse(durationController.text),
+          uid,
+        );
+      } else {
+        // Update existing service
+        success = await serviceVM.update(
+          ServiceModel(
+            id: item.id,
+            name: nameController.text.trim(),
+            description: descController.text.trim(),
+            price: double.parse(priceController.text),
+            duration: int.parse(durationController.text),
+            ownerId: item.ownerId,
+          ),
+        );
+      }
+
+      if (!messenger.mounted) return;
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? 'Service saved successfully!'
+                : serviceVM.error ?? 'Unable to save service',
+          ),
+        ),
+      );
+    } finally {
+      nameController.dispose();
+      descController.dispose();
+      priceController.dispose();
+      durationController.dispose();
     }
-    name.dispose(); desc.dispose(); price.dispose(); duration.dispose();
   }
 
-  @override Widget build(BuildContext context) {
+  // Delete Service Confirmation
+  Future<void> _deleteService(
+    BuildContext context,
+    ServiceModel service,
+  ) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Service?'),
+          content: Text(
+            'Are you sure you want to delete ${service.name}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (yes != true || !context.mounted) return;
+
+    // Get dependencies before awaiting delete.
+    final serviceVM = context.read<ServiceViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final success = await serviceVM.delete(service.id);
+
+    if (!messenger.mounted) return;
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'Service deleted successfully!' : 'Delete failed',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final vm = context.watch<ServiceViewModel>();
-    return Scaffold(appBar: AppBar(title: const Text('Manage Services')),
-      floatingActionButton: FloatingActionButton.extended(backgroundColor: const Color(0xFFFFD700), foregroundColor: Colors.black, onPressed: () => _showForm(context), icon: const Icon(Icons.add), label: const Text('Add Service')),
-      body: vm.loading ? const Center(child: CircularProgressIndicator()) : vm.error != null && vm.services.isEmpty ? Center(child: Text(vm.error!)) : vm.services.isEmpty ? const Center(child: Text('No services yet. Tap Add Service.')) : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90), itemCount: vm.services.length, itemBuilder: (c, i) {
-        final s = vm.services[i];
-        return Card(child: ListTile(title: Text(s.name), subtitle: Text('${s.description}\nPKR ${s.price.toStringAsFixed(0)} • ${s.duration} min'), isThreeLine: true, trailing: PopupMenuButton<String>(onSelected: (v) async {
-          if (v == 'edit') await _showForm(context, item: s);
-          if (v == 'delete') {
-            final yes = await showDialog<bool>(context: context, builder: (d) => AlertDialog(title: const Text('Delete service?'), content: Text('Delete ${s.name}?'), actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete'))]));
-            if (yes == true && context.mounted) {
-              final ok = await context.read<ServiceViewModel>().delete(s.id);
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? 'Deleted' : 'Delete failed')));
-            }
-          }
-        }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'delete', child: Text('Delete'))])));
-      }),
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Manage Services',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
+      // Add Service Button
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFFFFD700),
+        foregroundColor: Colors.black,
+        onPressed: () => _showForm(context),
+        icon: const Icon(Icons.add),
+        label: const Text(
+          'Add Service',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+
+      body: vm.loading
+          ? const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFFFFD700),
+              ),
+            )
+          : vm.error != null && vm.services.isEmpty
+              ? Center(
+                  child: Text(
+                    vm.error!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                )
+              : vm.services.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No services yet.\nTap Add Service to create one.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 16,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(
+                        16,
+                        16,
+                        16,
+                        90,
+                      ),
+                      itemCount: vm.services.length,
+                      itemBuilder: (context, index) {
+                        final service = vm.services[index];
+
+                        return Card(
+                          color: const Color(0xFF171717),
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.all(12),
+
+                            leading: const CircleAvatar(
+                              backgroundColor: Color(0xFFFFD700),
+                              child: Icon(
+                                Icons.spa,
+                                color: Colors.black,
+                              ),
+                            ),
+
+                            title: Text(
+                              service.name,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                '${service.description}\n'
+                                'PKR ${service.price.toStringAsFixed(0)}'
+                                ' • ${service.duration} min',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
+
+                            isThreeLine: true,
+
+                            trailing: PopupMenuButton<String>(
+                              icon: const Icon(
+                                Icons.more_vert,
+                                color: Color(0xFFFFD700),
+                              ),
+
+                              onSelected: (value) async {
+                                if (value == 'edit') {
+                                  await _showForm(
+                                    context,
+                                    item: service,
+                                  );
+                                }
+
+                                if (value == 'delete') {
+                                  await _deleteService(
+                                    context,
+                                    service,
+                                  );
+                                }
+                              },
+
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.edit),
+                                      SizedBox(width: 8),
+                                      Text('Edit'),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.delete,
+                                        color: Colors.red,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('Delete'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
     );
   }
 }
