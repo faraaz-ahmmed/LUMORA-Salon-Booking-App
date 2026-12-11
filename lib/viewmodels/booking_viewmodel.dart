@@ -1,31 +1,43 @@
 
-import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/booking_model.dart';
 import '../services/booking_service.dart';
 
 class BookingViewModel extends ChangeNotifier {
-  final BookingService _bookingService;
-
   BookingViewModel(this._bookingService);
 
-  bool _isLoading = false;
-  String? _errorMessage;
+  final BookingService _bookingService;
 
-  bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
+  bool isLoading = false;
+  String? error;
 
-  void _setLoading(bool value) {
-    _isLoading = value;
-    notifyListeners();
+  String _friendlyError(Object exception) {
+    if (exception is StateError) {
+      return exception.message.toString();
+    }
+
+    if (exception is ArgumentError) {
+      return exception.message.toString();
+    }
+
+    if (exception is FirebaseException) {
+      switch (exception.code) {
+        case 'permission-denied':
+          return 'آپ کو یہ کام کرنے کی اجازت نہیں ہے۔';
+        case 'unavailable':
+          return 'انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔';
+        case 'deadline-exceeded':
+          return 'درخواست میں زیادہ وقت لگ گیا۔ دوبارہ کوشش کریں۔';
+        default:
+          return 'بکنگ مکمل نہیں ہو سکی۔ براہِ کرم دوبارہ کوشش کریں۔';
+      }
+    }
+
+    return 'Something went wrong. Please try again.';
   }
 
-  void _setError(String? message) {
-    _errorMessage = message;
-    notifyListeners();
-  }
-
-  // Create a new appointment.
   Future<bool> createBooking({
     required String customerId,
     required String customerName,
@@ -37,8 +49,9 @@ class BookingViewModel extends ChangeNotifier {
     required double price,
     required int duration,
   }) async {
-    _setLoading(true);
-    _setError(null);
+    isLoading = true;
+    error = null;
+    notifyListeners();
 
     try {
       await _bookingService.createBooking(
@@ -53,32 +66,32 @@ class BookingViewModel extends ChangeNotifier {
         duration: duration,
       );
 
+      isLoading = false;
+      notifyListeners();
       return true;
     } catch (e) {
-      _setError(_friendlyError(e));
+      error = _friendlyError(e);
+      isLoading = false;
+      notifyListeners();
       return false;
-    } finally {
-      _setLoading(false);
     }
   }
 
-  // Customer's real-time bookings.
   Stream<List<BookingModel>> customerBookings(String customerId) {
     return _bookingService.customerBookings(customerId);
   }
 
-  // Owner's real-time bookings.
   Stream<List<BookingModel>> ownerBookings(String ownerId) {
     return _bookingService.ownerBookings(ownerId);
   }
 
-  // Owner updates appointment status.
   Future<bool> updateBookingStatus({
     required String bookingId,
     required String status,
   }) async {
-    _setLoading(true);
-    _setError(null);
+    error = null;
+    isLoading = true;
+    notifyListeners();
 
     try {
       await _bookingService.updateBookingStatus(
@@ -86,24 +99,14 @@ class BookingViewModel extends ChangeNotifier {
         status: status,
       );
 
+      isLoading = false;
+      notifyListeners();
       return true;
     } catch (e) {
-      _setError(_friendlyError(e));
+      error = _friendlyError(e);
+      isLoading = false;
+      notifyListeners();
       return false;
-    } finally {
-      _setLoading(false);
     }
-  }
-
-  String _friendlyError(Object error) {
-    if (error is StateError) {
-      return error.message;
-    }
-
-    if (error is ArgumentError) {
-      return error.message?.toString() ?? 'Invalid booking details.';
-    }
-
-    return 'Something went wrong. Please try again.';
   }
 }

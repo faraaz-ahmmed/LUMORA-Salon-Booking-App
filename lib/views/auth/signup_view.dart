@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../viewmodels/auth_viewmodel.dart';
 
 class SignupView extends StatefulWidget {
@@ -17,7 +18,7 @@ class _SignupViewState extends State<SignupView> {
   final _email = TextEditingController();
   final _password = TextEditingController();
 
-  String _role = 'customer';
+  bool _hidePassword = true;
 
   @override
   void dispose() {
@@ -31,20 +32,38 @@ class _SignupViewState extends State<SignupView> {
     if (!_form.currentState!.validate()) return;
 
     final vm = context.read<AuthViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
 
     final ok = await vm.signup(
       name: _name.text.trim(),
       email: _email.text.trim(),
       password: _password.text,
-      role: _role,
     );
 
     if (!mounted) return;
 
-    if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    if (ok) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        '/login',
+        (route) => false,
+      );
+
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Account created successfully! Please login.',
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
         SnackBar(
-          content: Text(vm.errorMessage ?? 'Signup failed'),
+          content: Text(
+            vm.errorMessage ?? 'Signup failed.',
+          ),
+          backgroundColor: Colors.red,
         ),
       );
     }
@@ -55,8 +74,11 @@ class _SignupViewState extends State<SignupView> {
     final vm = context.watch<AuthViewModel>();
 
     return Scaffold(
+      backgroundColor: const Color(0xFF080808),
       appBar: AppBar(
         title: const Text('Create Account'),
+        backgroundColor: const Color(0xFF080808),
+        foregroundColor: const Color(0xFFFFD700),
       ),
       body: SafeArea(
         child: Center(
@@ -72,6 +94,7 @@ class _SignupViewState extends State<SignupView> {
                     const Text(
                       'Join LUMORA',
                       style: TextStyle(
+                        color: Color(0xFFFFD700),
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                       ),
@@ -83,9 +106,11 @@ class _SignupViewState extends State<SignupView> {
                       controller: _name,
                       decoration: const InputDecoration(
                         labelText: 'Full name',
+                        prefixIcon: Icon(Icons.person_outline),
                       ),
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) {
+                      validator: (value) {
+                        if (value == null ||
+                            value.trim().isEmpty) {
                           return 'Name required';
                         }
                         return null;
@@ -99,9 +124,11 @@ class _SignupViewState extends State<SignupView> {
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
                         labelText: 'Email',
+                        prefixIcon: Icon(Icons.email_outlined),
                       ),
-                      validator: (v) {
-                        if (v == null || !v.contains('@')) {
+                      validator: (value) {
+                        if (value == null ||
+                            !value.contains('@')) {
                           return 'Enter valid email';
                         }
                         return null;
@@ -112,12 +139,25 @@ class _SignupViewState extends State<SignupView> {
 
                     TextFormField(
                       controller: _password,
-                      obscureText: true,
-                      decoration: const InputDecoration(
+                      obscureText: _hidePassword,
+                      decoration: InputDecoration(
                         labelText: 'Password (minimum 6 characters)',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          onPressed: () {
+                            setState(() {
+                              _hidePassword = !_hidePassword;
+                            });
+                          },
+                          icon: Icon(
+                            _hidePassword
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
+                        ),
                       ),
-                      validator: (v) {
-                        if (v == null || v.length < 6) {
+                      validator: (value) {
+                        if (value == null || value.length < 6) {
                           return 'Minimum 6 characters';
                         }
                         return null;
@@ -126,42 +166,31 @@ class _SignupViewState extends State<SignupView> {
 
                     const SizedBox(height: 12),
 
-                    const Text('Account type'),
-
-                    RadioGroup<String>(
-                      groupValue: _role,
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() {
-                            _role = value;
-                          });
-                        }
-                      },
-                      child: Column(
-                        children: const [
-                          RadioListTile<String>(
-                            value: 'customer',
-                            activeColor: Color(0xFFFFD700),
-                            title: Text('Customer'),
-                          ),
-                          RadioListTile<String>(
-                            value: 'owner',
-                            activeColor: Color(0xFFFFD700),
-                            title: Text('Salon Owner'),
-                          ),
-                        ],
+                    const Text(
+                      'Account type: Customer',
+                      style: TextStyle(
+                        color: Color(0xFFFFD700),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
 
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 22),
 
-                    ElevatedButton(
-                      onPressed: vm.isLoading ? null : _signup,
-                      child: vm.isLoading
-                          ? const CircularProgressIndicator(
-                              color: Colors.black,
-                            )
-                          : const Text('CREATE ACCOUNT'),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: vm.isLoading ? null : _signup,
+                        child: vm.isLoading
+                            ? const SizedBox(
+                                height: 22,
+                                width: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.black,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('CREATE ACCOUNT'),
+                      ),
                     ),
                   ],
                 ),

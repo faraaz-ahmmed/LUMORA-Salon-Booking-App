@@ -24,7 +24,6 @@ class ManageServicesView extends StatelessWidget {
 class _ManageBody extends StatelessWidget {
   const _ManageBody();
 
-  // Add and Edit Service Form
   Future<void> _showForm(
     BuildContext context, {
     ServiceModel? item,
@@ -32,15 +31,12 @@ class _ManageBody extends StatelessWidget {
     final nameController = TextEditingController(
       text: item?.name ?? '',
     );
-
     final descController = TextEditingController(
       text: item?.description ?? '',
     );
-
     final priceController = TextEditingController(
       text: item?.price.toString() ?? '',
     );
-
     final durationController = TextEditingController(
       text: item?.duration.toString() ?? '30',
     );
@@ -74,9 +70,7 @@ class _ManageBody extends StatelessWidget {
                         return null;
                       },
                     ),
-
                     const SizedBox(height: 12),
-
                     TextFormField(
                       controller: descController,
                       decoration: const InputDecoration(
@@ -85,9 +79,7 @@ class _ManageBody extends StatelessWidget {
                       ),
                       maxLines: 2,
                     ),
-
                     const SizedBox(height: 12),
-
                     TextFormField(
                       controller: priceController,
                       keyboardType:
@@ -100,17 +92,13 @@ class _ManageBody extends StatelessWidget {
                       ),
                       validator: (value) {
                         final price = double.tryParse(value ?? '');
-
                         if (price == null || price < 0) {
                           return 'Enter a valid price';
                         }
-
                         return null;
                       },
                     ),
-
                     const SizedBox(height: 12),
-
                     TextFormField(
                       controller: durationController,
                       keyboardType: TextInputType.number,
@@ -120,11 +108,9 @@ class _ManageBody extends StatelessWidget {
                       ),
                       validator: (value) {
                         final duration = int.tryParse(value ?? '');
-
                         if (duration == null || duration <= 0) {
                           return 'Enter a valid duration';
                         }
-
                         return null;
                       },
                     ),
@@ -154,7 +140,6 @@ class _ManageBody extends StatelessWidget {
 
       if (save != true || !context.mounted) return;
 
-      // Get ViewModel and Messenger before async operation.
       final serviceVM = context.read<ServiceViewModel>();
       final uid = context.read<AuthViewModel>().currentUser!.uid;
       final messenger = ScaffoldMessenger.of(context);
@@ -162,7 +147,6 @@ class _ManageBody extends StatelessWidget {
       bool success;
 
       if (item == null) {
-        // Add new service
         success = await serviceVM.add(
           nameController.text.trim(),
           descController.text.trim(),
@@ -171,7 +155,6 @@ class _ManageBody extends StatelessWidget {
           uid,
         );
       } else {
-        // Update existing service
         success = await serviceVM.update(
           ServiceModel(
             id: item.id,
@@ -184,7 +167,7 @@ class _ManageBody extends StatelessWidget {
         );
       }
 
-      if (!messenger.mounted) return;
+      if (!context.mounted || !messenger.mounted) return;
 
       messenger.showSnackBar(
         SnackBar(
@@ -203,7 +186,6 @@ class _ManageBody extends StatelessWidget {
     }
   }
 
-  // Delete Service Confirmation
   Future<void> _deleteService(
     BuildContext context,
     ServiceModel service,
@@ -239,13 +221,12 @@ class _ManageBody extends StatelessWidget {
 
     if (yes != true || !context.mounted) return;
 
-    // Get dependencies before awaiting delete.
     final serviceVM = context.read<ServiceViewModel>();
     final messenger = ScaffoldMessenger.of(context);
 
     final success = await serviceVM.delete(service.id);
 
-    if (!messenger.mounted) return;
+    if (!context.mounted || !messenger.mounted) return;
 
     messenger.showSnackBar(
       SnackBar(
@@ -269,8 +250,6 @@ class _ManageBody extends StatelessWidget {
           ),
         ),
       ),
-
-      // Add Service Button
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFFFFD700),
         foregroundColor: Colors.black,
@@ -281,7 +260,6 @@ class _ManageBody extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-
       body: vm.loading
           ? const Center(
               child: CircularProgressIndicator(
@@ -322,7 +300,6 @@ class _ManageBody extends StatelessWidget {
                           margin: const EdgeInsets.only(bottom: 12),
                           child: ListTile(
                             contentPadding: const EdgeInsets.all(12),
-
                             leading: const CircleAvatar(
                               backgroundColor: Color(0xFFFFD700),
                               child: Icon(
@@ -330,7 +307,6 @@ class _ManageBody extends StatelessWidget {
                                 color: Colors.black,
                               ),
                             ),
-
                             title: Text(
                               service.name,
                               style: const TextStyle(
@@ -338,7 +314,6 @@ class _ManageBody extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
@@ -350,31 +325,25 @@ class _ManageBody extends StatelessWidget {
                                 ),
                               ),
                             ),
-
                             isThreeLine: true,
-
                             trailing: PopupMenuButton<String>(
                               icon: const Icon(
                                 Icons.more_vert,
                                 color: Color(0xFFFFD700),
                               ),
-
                               onSelected: (value) async {
                                 if (value == 'edit') {
                                   await _showForm(
                                     context,
                                     item: service,
                                   );
-                                }
-
-                                if (value == 'delete') {
+                                } else if (value == 'delete') {
                                   await _deleteService(
                                     context,
                                     service,
                                   );
                                 }
                               },
-
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
                                   value: 'edit',

@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../viewmodels/auth_viewmodel.dart';
 
 class LoginView extends StatefulWidget {
@@ -28,6 +29,7 @@ class _LoginViewState extends State<LoginView> {
     if (!_form.currentState!.validate()) return;
 
     final vm = context.read<AuthViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
 
     final ok = await vm.login(
       _email.text.trim(),
@@ -37,12 +39,17 @@ class _LoginViewState extends State<LoginView> {
     if (!mounted) return;
 
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
-          content: Text(vm.errorMessage ?? 'Login failed'),
+          content: Text(
+            vm.errorMessage ?? 'Login failed. Try again.',
+          ),
+          backgroundColor: Colors.red,
         ),
       );
     }
+
+    // Successful login par AuthGate khud dashboard kholega.
   }
 
   @override
@@ -50,6 +57,7 @@ class _LoginViewState extends State<LoginView> {
     final vm = context.watch<AuthViewModel>();
 
     return Scaffold(
+      backgroundColor: const Color(0xFF080808),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -67,24 +75,22 @@ class _LoginViewState extends State<LoginView> {
                       size: 58,
                     ),
                     const SizedBox(height: 12),
-
                     const Text(
                       'LUMORA',
                       textAlign: TextAlign.center,
                       style: TextStyle(
+                        color: Colors.white,
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 4,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     const Text(
                       'Welcome back',
                       textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white),
                     ),
-
                     const SizedBox(height: 30),
 
                     TextFormField(
@@ -94,8 +100,9 @@ class _LoginViewState extends State<LoginView> {
                         labelText: 'Email',
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
-                      validator: (v) {
-                        if (v == null || !v.contains('@')) {
+                      validator: (value) {
+                        if (value == null ||
+                            !value.contains('@')) {
                           return 'Enter a valid email';
                         }
                         return null;
@@ -123,8 +130,8 @@ class _LoginViewState extends State<LoginView> {
                           ),
                         ),
                       ),
-                      validator: (v) {
-                        if (v == null || v.isEmpty) {
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
                           return 'Enter password';
                         }
                         return null;
@@ -133,19 +140,32 @@ class _LoginViewState extends State<LoginView> {
 
                     const SizedBox(height: 22),
 
-                    ElevatedButton(
-                      onPressed: vm.isLoading ? null : _login,
-                      child: vm.isLoading
-                          ? const CircularProgressIndicator(
-                              color: Colors.black,
-                            )
-                          : const Text('LOGIN'),
+                    SizedBox(
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: vm.isLoading ? null : _login,
+                        child: vm.isLoading
+                            ? const SizedBox(
+                                height: 22,
+                                width: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.black,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('LOGIN'),
+                      ),
                     ),
 
                     TextButton(
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/signup');
-                      },
+                      onPressed: vm.isLoading
+                          ? null
+                          : () {
+                              Navigator.pushNamed(
+                                context,
+                                '/signup',
+                              );
+                            },
                       child: const Text(
                         'Create new account',
                         style: TextStyle(

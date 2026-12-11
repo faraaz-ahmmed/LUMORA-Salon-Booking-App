@@ -298,7 +298,7 @@ class AppointmentsView extends StatelessWidget {
         content: Text(
           success
               ? 'Booking ${status.toUpperCase()} successfully.'
-              : viewModel.errorMessage ?? 'Could not update booking.',
+              : viewModel.error?? 'Could not update booking.',
         ),
       ),
     );
